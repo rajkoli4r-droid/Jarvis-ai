@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#020817">
+  <title>J.A.R.V.I.S. Personal AI Assistant</title>
+  <style>
+    :root {
+      --cyan: #00d9ff;
+      --cyan-soft: #00aeca;
+      --bg: #020817;
+      --panel: #071a2b;
+      --muted: #75c8d8;
+      --danger: #ff667a;
+      --green: #54f5b2;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #d9faff;
+      background: radial-gradient(circle at 50% 35%, #06233a 0, var(--bg) 52%);
+      font-family: Arial, Helvetica, sans-serif;
+      text-align: center;
+      padding: 24px 16px 34px;
+    }
+    .app { width: 100%; max-width: 620px; margin: 0 auto; }
+    .brand {
+      margin: 8px 0 0;
+      color: var(--cyan);
+      font-size: clamp(38px, 10vw, 66px);
+      font-weight: 500;
+      letter-spacing: .22em;
+      text-shadow: 0 0 12px #00d9ff, 0 0 32px #007dff66;
+    }
+    .subtitle {
+      color: var(--muted);
+      letter-spacing: .08em;
+      font-size: 17px;
+      margin: 14px 0 42px;
+    }
+    .orb-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 28px;
+      width: min(68vw, 330px);
+      aspect-ratio: 1;
+      border: 4px solid var(--cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 12px var(--cyan), 0 0 34px #00cfff88, inset 0 0 26px #00cfff18;
+      transition: .25s ease;
+    }
+    .orb-core {
+      width: 42px;
+      height: 42px;
+      border: 5px solid var(--cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 14px var(--cyan);
+    }
+    .listening .orb-wrap {
+      animation: pulse 1.3s infinite ease-in-out;
+      box-shadow: 0 0 20px var(--cyan), 0 0 58px #00cfffaa, inset 0 0 40px #00cfff33;
+    }
+    .speaking .orb-core { animation: corePulse .45s infinite alternate; }
+    @keyframes pulse {
+      0%,100% { transform: scale(1); }
+      50% { transform: scale(1.035); }
+    }
+    @keyframes corePulse { to { transform: scale(1.45); } }
+    #status {
+      min-height: 32px;
+      color: var(--cyan);
+      font-size: 20px;
+      margin: 12px 0;
+      overflow-wrap: anywhere;
+    }
+    #hint { color: var(--muted); font-size: 17px; min-height: 26px; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin: 30px 0;
+    }
+    button {
+      border: 2px solid var(--cyan-soft);
+      color: var(--cyan);
+      background: #06334a;
+      border-radius: 18px;
+      padding: 17px 28px;
+      min-width: 130px;
+      font-size: 17px;
+      cursor: pointer;
+      box-shadow: 0 0 12px #00bde933;
+    }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .panel {
+      text-align: left;
+      background: #071a2be8;
+      border: 1px solid #087b91;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 0 18px #00bde91a;
+      margin-top: 20px;
+    }
+    .panel h2 { color: var(--cyan); font-size: 19px; margin: 0 0 12px; }
+    #reply { color: #9deafa; font-size: 17px; line-height: 1.55; min-height: 48px; overflow-wrap: anywhere; }
+    #heard { color: #8ca9b8; font-size: 14px; margin-top: 12px; overflow-wrap: anywhere; }
+    .small { color: #83aebd; font-size: 13px; line-height: 1.55; margin-top: 20px; }
+    .error { color: var(--danger) !important; }
+    .ok { color: var(--green) !important; }
+    @media (max-width: 380px) {
+      body { padding-left: 12px; padding-right: 12px; }
+      button { padding: 15px 19px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <h1 class="brand">J.A.R.V.I.S</h1>
+    <div class="subtitle">PERSONAL AI ASSISTANT</div>
+
+    <div class="orb-wrap" aria-label="JARVIS voice visualizer">
+      <div class="orb-core"></div>
+    </div>
+
+    <div id="status" role="status">JARVIS READY</div>
+    <div id="hint">Tap START, then say “Hey Jarvis”</div>
+
+    <div style="margin:18px 0 0;color:#75c8d8">
+      Voice language:
+      <select id="languageSelect" style="margin-left:8px;padding:9px;border-radius:9px;background:#071a2b;color:#00d9ff;border:1px solid #087b91">
+        <option value="en-IN">English (India)</option>
+        <option value="hi-IN">हिन्दी (India)</option>
+      </select>
+    </div>
+    <div class="controls">
+      <button id="startBtn" type="button">START JARVIS</button>
+      <button id="stopBtn" type="button" disabled>STOP</button>
+    </div>
+
+    <section class="panel">
+      <h2>JARVIS:</h2>
+      <div id="reply">Hello Sir. Tap START JARVIS to begin.</div>
+      <div id="heard">Heard: —</div>
+    </section>
+
+    <p class="small">
+      Voice recognition needs a supported browser and a secure HTTPS page.
+      Keep this page open while using voice commands. The browser may stop listening
+      when the page is closed or the screen is locked.
+    </p>
+  </main>
+
+  <script>
+    (() => {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const app = document.getElementById("app");
+      const statusEl = document.getElementById("status");
+      const hintEl = document.getElementById("hint");
+      const replyEl = document.getElementById("reply");
+      const heardEl = document.getElementById("heard");
+      const startBtn = document.getElementById("startBtn");
+      const stopBtn = document.getElementById("stopBtn");
+      const languageSelect = document.getElementById("languageSelect");
+
+      let recognition = null;
+      let running = false;
+      let wakeMode = true;
+      let restartTimer = null;
+
+      function setStatus(message, type = "") {
+        statusEl.textContent = message;
+        statusEl.className = type;
+      }
+
+      function say(message) {
+        replyEl.textContent = message;
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(message);
+        utterance.lang = languageSelect.value;
+        utterance.rate = 0.95;
+        utterance.pitch = 1;
+        utterance.onstart = () => app.classList.add("speaking");
+        utterance.onend = () => app.classList.remove("speaking");
+        utterance.onerror = () => app.classList.remove("speaking");
+        window.speechSynthesis.speak(utterance);
+      }
+
+      function showMicError(error) {
+        const messages = {
+          "not-allowed": "Microphone blocked. Allow microphone for this website in Chrome site settings.",
+          "service-not-allowed": "Speech service is not allowed by this browser.",
+          "audio-capture": "No microphone found or microphone is being used by another app.",
+          "network": "Speech recognition network error. Check your internet connection.",
+          "no-speech": "I did not hear anything. Please speak again."
+        };
+        const message = messages[error] || ("Microphone error: " + error);
+        setStatus("MIC ERROR: " + error, "error");
+        hintEl.textContent = message;
+        if (error === "not-allowed" || error === "service-not-allowed") {
+          running = false;
+          updateButtons();
+        }
+      }
+
+      function updateButtons() {
+        startBtn.disabled = running;
+        stopBtn.disabled = !running;
+      }
+
+      function makeRecognition() {
+        if (!SpeechRecognition) {
+          setStatus("VOICE NOT SUPPORTED", "error");
+          hintEl.textContent = "Open this HTTPS page in Google Chrome. If still unsupported, try another supported browser.";
+          return null;
+        }
+        const r = new SpeechRecognition();
+        r.lang = languageSelect.value;
+        r.continuous = true;
+        r.interimResults = true;
+        r.maxAlternatives = 1;
+
+        r.onstart = () => {
+          setStatus("LISTENING...", "ok");
+          hintEl.textContent = 'Say “Hey Jarvis” to wake me up.';
+          app.classList.add("listening");
+        };
+
+        r.onresult = (event) => {
+          let finalText = "";
+          let interimText = "";
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const text = event.results[i][0].transcript.trim();
+            if (event.results[i].isFinal) finalText += text + " ";
+            else interimText += text;
+          }
+          if (interimText) heardEl.textContent = "Hearing: " + interimText;
+          if (!finalText.trim()) return;
+
+          const phrase = finalText.trim();
+          heardEl.textContent = "Heard: " + phrase;
+          handleSpeech(phrase);
+        };
+
+        r.onerror = (event) => {
+          if (event.error === "no-speech" || event.error === "aborted") return;
+          showMicError(event.error);
+        };
+
+        r.onend = () => {
+          app.classList.remove("listening");
+          if (running) {
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(() => {
+              if (!running) return;
+              try { r.start(); } catch (e) { /* browser may still be restarting */ }
+            }, 700);
+          } else {
+            setStatus("JARVIS STOPPED");
+          }
+        };
+        return r;
+      }
+
+      function handleSpeech(raw) {
+        const text = raw.toLowerCase().replace(/[.,!?]/g, "").trim();
+        const wakeWords = ["hey jarvis", "hello jarvis", "jarvis"];
+        const wakeFound = wakeWords.some(word => text.includes(word));
+
+        if (wakeMode) {
+          if (!wakeFound) {
+            setStatus("WAITING FOR WAKE WORD");
+            return;
+          }
+          wakeMode = false;
+          setStatus("JARVIS ACTIVATED", "ok");
+          hintEl.textContent = "I'm listening. Give me a command.";
+          say("Yes Sir. How can I help you?");
+          const afterWake = text.replace(/hey jarvis|hello jarvis|jarvis/g, "").trim();
+          if (afterWake) runCommand(afterWake);
+          return;
+        }
+
+        if (wakeFound && text.replace(/hey jarvis|hello jarvis|jarvis/g, "").trim() === "") {
+          say("I am listening Sir.");
+          return;
+        }
+        runCommand(text);
+      }
+
+      function runCommand(command) {
+        const c = command.toLowerCase();
+
+        if (c.includes("stop listening") || c.includes("go to sleep") || c === "stop") {
+          wakeMode = true;
+          say("Going back to standby. Say Hey Jarvis when you need me.");
+          setStatus("STANDBY");
+          hintEl.textContent = 'Say “Hey Jarvis” to wake me up.';
+          return;
+        }
+
+        if (c.includes("time")) {
+          say("The time is " + new Date().toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" }));
+        } else if (c.includes("date") || c.includes("today")) {
+          say("Today is " + new Date().toLocaleDateString("en-IN", { weekday: "long", year: "numeric", month: "long", day: "numeric" }));
+        } else if (c.includes("open youtube")) {
+          say("Opening YouTube.");
+          window.open("https://www.youtube.com", "_blank", "noopener");
+        } else if (c.includes("open google")) {
+          say("Opening Google.");
+          window.open("https://www.google.com", "_blank", "noopener");
+        } else if (c.includes("hello") || c.includes("hi")) {
+          say("Hello Sir. I am always ready to help.");
+        } else if (c.includes("your name") || c.includes("who are you")) {
+          say("I am Jarvis, your personal voice assistant.");
+        } else if (c.includes("thank")) {
+          say("You're welcome Sir.");
+        } else {
+          say("Sorry Sir, I do not know that command yet. Try asking for the time, date, or say open YouTube.");
+        }
+      }
+
+      function startJarvis() {
+        if (!window.isSecureContext) {
+          setStatus("HTTPS REQUIRED", "error");
+          hintEl.textContent = "Open your GitHub Pages address beginning with https://";
+          return;
+        }
+        if (!SpeechRecognition) {
+          makeRecognition();
+          return;
+        }
+        if (running) return;
+        running = true;
+        wakeMode = true;
+        updateButtons();
+        recognition = makeRecognition();
+        if (!recognition) {
+          running = false;
+          updateButtons();
+          return;
+        }
+        try {
+          recognition.start();
+          setStatus("STARTING...");
+          hintEl.textContent = "If Chrome asks for microphone access, tap Allow.";
+        } catch (error) {
+          running = false;
+          updateButtons();
+          setStatus("COULD NOT START", "error");
+          hintEl.textContent = error.message;
+        }
+      }
+
+      function stopJarvis() {
+        running = false;
+        clearTimeout(restartTimer);
+        if (recognition) {
+          try { recognition.stop(); } catch (e) {}
+        }
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        app.classList.remove("listening", "speaking");
+        setStatus("JARVIS STOPPED");
+        hintEl.textContent = "Tap START JARVIS when you are ready.";
+        updateButtons();
+      }
+
+      startBtn.addEventListener("click", startJarvis);
+      stopBtn.addEventListener("click", stopJarvis);
+      languageSelect.addEventListener("change", () => {
+        if (running) {
+          stopJarvis();
+          say("Language changed. Tap Start Jarvis again.");
+        }
+      });
+
+      if (!SpeechRecognition) {
+        setStatus("VOICE API CHECK");
+        hintEl.textContent = "Tap START to check browser voice support.";
+      }
+      updateButtons();
+    })();
+  </script>
+</body>
+</html>
